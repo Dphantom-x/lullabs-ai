@@ -1,0 +1,216 @@
+/* Story Creator Page Redesign */
+
+.story-creator-page {
+  min-height: 100vh;
+  padding: 40px 20px 100px;
+  background-image: url('/creat-page-ui/Show_starry_background_202603280153.jpeg');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.creator-panel {
+  width: 100%;
+  max-width: 600px;
+  background: rgba(26, 31, 46, 0.85);
+  backdrop-filter: blur(12px);
+  border-radius: 20px;
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.creator-panel h3 {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  color: #FDE68A;
+  margin-top: 0;
+  margin-bottom: 16px;
+  font-weight: 500;
+}
+
+/* Story Grid */
+.story-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.story-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  border-radius: 16px;
+  transition: transform 0.2s, background 0.2s;
+  padding: 8px;
+}
+
+.story-card:hover {
+  background: rgba(255, 255, 255, 0.05);
+  transform: translateY(-2px);
+}
+
+.story-card.selected {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.story-card img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 16px;
+  border: 2px solid transparent;
+  transition: border-color 0.2s;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.story-card.selected img {
+  border-color: #FDE68A;
+}
+
+.story-card span {
+  font-family: var(--font-body);
+  color: #E5E7EB;
+  font-size: 0.85rem;
+  text-align: center;
+  line-height: 1.2;
+}
+
+/* Toggles */
+.creator-toggle-container {
+  display: flex;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 24px;
+  padding: 4px;
+  margin-bottom: 20px;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+
+.creator-toggle-btn {
+  flex: 1;
+  padding: 14px 16px;
+  border-radius: 20px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: #9CA3AF;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.creator-toggle-btn.active {
+  background: #FCE1AE;
+  color: #1F2937;
+  box-shadow: 0 2px 8px rgba(252, 225, 174, 0.2);
+}
+
+/* Select Row */
+.creator-select-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.creator-select-row select {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #E5E7EB;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  appearance: auto;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.creator-select-row select:focus {
+  outline: none;
+  border-color: #FCE1AE;
+}
+
+/* Upload Area */
+.creator-upload-area {
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px dashed rgba(255, 255, 255, 0.15);
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+
+.creator-upload-area.homework-upload {
+  margin-bottom: 24px;
+}
+
+.creator-upload-area:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.creator-upload-icon {
+  font-size: 1.8rem;
+  color: #FCE1AE;
+}
+
+.creator-upload-text {
+  font-family: var(--font-body);
+  color: #E5E7EB;
+  font-size: 0.95rem;
+}
+
+.creator-image-preview {
+  max-width: 100%;
+  max-height: 150px;
+  border-radius: 12px;
+  object-fit: contain;
+}
+
+/* Submit container */
+.creator-submit-container {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.creator-submit-btn {
+  background: #6D5141;
+  color: #FCE1AE;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 30px;
+  padding: 16px 48px;
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s, filter 0.2s;
+  width: 100%;
+  max-width: 400px;
+}
+
+.creator-submit-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.1);
+}
+
+.creator-submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}

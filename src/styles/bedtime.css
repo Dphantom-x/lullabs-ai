@@ -1,0 +1,152 @@
+/* Bedtime Mode — Warm, premium, calming palette */
+[data-theme="bedtime"] {
+  --bg-primary: #1F2937;
+  --bg-secondary: #374151;
+  --text-primary: #F3F4F6;
+  --text-muted: #9CA3AF;
+  --accent: #FDE68A; /* Moon yellow */
+  --font-heading: 'Nunito', sans-serif;
+  --font-body: 'Quicksand', sans-serif;
+}
+
+[data-theme="bedtime"] .library-bg {
+  background: #1C2333; /* Dark aesthetic from mockup */
+  min-height: 100vh;
+}
+
+[data-theme="bedtime"] .bedtime-container {
+  padding-bottom: 80px; 
+}
+
+/* Custom 4-column grid for bedtime */
+[data-theme="bedtime"] .bedtime-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  padding: 16px 20px 100px;
+}
+
+@media (max-width: 768px) {
+  [data-theme="bedtime"] .bedtime-grid {
+    grid-template-columns: repeat(4, 1fr); /* 4 columns per user request */
+    gap: 12px;
+  }
+}
+
+/* Add New card styling to perfectly match mockup */
+[data-theme="bedtime"] .new-story-card {
+  border: 1px solid #4B5563; /* thin muted border */
+  background: transparent;
+  color: #D1D5DB;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  aspect-ratio: 3/4;
+  min-height: auto;
+  transition: all 0.3s ease;
+}
+
+[data-theme="bedtime"] .new-story-card:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="bedtime"] .new-story-card .plus-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 0;
+  border: none;
+  font-size: 2rem;
+  font-weight: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+[data-theme="bedtime"] .new-story-card span {
+  font-family: var(--font-heading);
+  font-weight: 500;
+  font-size: 0.85rem;
+}
+
+/* Override Book Cover styling for bedtime */
+[data-theme="bedtime"] .book-cover {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+}
+
+[data-theme="bedtime"] .book-cover .cover-image {
+  border-radius: 12px;
+  width: 100%;
+  aspect-ratio: 3/4; /* Changed to 3:4 per request */
+  height: auto;
+}
+
+[data-theme="bedtime"] .book-cover .cover-info {
+  padding: 8px 0;
+}
+
+[data-theme="bedtime"] .book-cover .cover-title {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: #E5E7EB;
+  line-height: 1.2;
+}
+
+[data-theme="bedtime"] .book-cover .cover-meta {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  color: #9CA3AF;
+  margin-top: 2px;
+}
+
+/* Progress bar inside book cover will just lay over the bottom automatically 
+   Because position: absolute bottom: 0 is set on the progress wrapper in JSX */
+
+/* Bedtime custom bottom nav */
+[data-theme="bedtime"] .bedtime-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  background: #543A2A; /* Warm brown to match top bar */
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  border-top: 1px solid #755B4B;
+  z-index: 100;
+}
+
+[data-theme="bedtime"] .bedtime-bottom-nav .nav-icon {
+  color: #9CA3AF;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  transition: color 0.2s;
+}
+
+[data-theme="bedtime"] .bedtime-bottom-nav .nav-icon.active {
+  color: #FDE68A;
+}
+
+[data-theme="bedtime"] .bedtime-bottom-nav .nav-icon:hover {
+  color: #D1D5DB;
+}
+
+/* Hide original global app bottom-nav */
+[data-theme="bedtime"] ~ .bottom-nav {
+  display: none !important;
+}

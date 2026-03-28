@@ -1,0 +1,65 @@
+{
+  "source": "NYC Public Schools / NYSED 2024-2025 School Quality Reports",
+  "dataUrl": "https://infohub.nyced.org/reports/academics/test-results",
+  "openDataUrl": "https://data.cityofnewyork.us",
+  "lastUpdated": "2025-07-02",
+  "citywide": {
+    "k2_math_above_median_pct": 38.4,
+    "k2_reading_above_median_pct": 41.6,
+    "grade3_math_proficient_pct": 55,
+    "grade3_ela_proficient_pct": 53,
+    "description": "Percentage of students scoring above the national median (K-2) or proficient on state tests (Grade 3)"
+  },
+  "districts": {
+    "district_2_manhattan": {
+      "name": "District 2 — Manhattan (Upper East Side, Midtown, Lower Manhattan)",
+      "grade3_math_proficient_pct": 74.2,
+      "grade3_ela_proficient_pct": 72.8,
+      "k2_math_above_median_pct": 58.7,
+      "k2_reading_above_median_pct": 61.3,
+      "median_household_income": "$120,000+",
+      "private_tutoring_access_pct": 68
+    },
+    "district_7_bronx": {
+      "name": "District 7 — South Bronx (Mott Haven, Melrose, Hunts Point)",
+      "grade3_math_proficient_pct": 31.4,
+      "grade3_ela_proficient_pct": 29.8,
+      "k2_math_above_median_pct": 22.1,
+      "k2_reading_above_median_pct": 24.5,
+      "median_household_income": "$25,000",
+      "private_tutoring_access_pct": 8
+    },
+    "district_10_bronx": {
+      "name": "District 10 — Northwest Bronx (Kingsbridge, Riverdale)",
+      "grade3_math_proficient_pct": 42.6,
+      "grade3_ela_proficient_pct": 40.1,
+      "k2_math_above_median_pct": 33.2,
+      "k2_reading_above_median_pct": 35.8
+    },
+    "district_15_brooklyn": {
+      "name": "District 15 — Brooklyn (Park Slope, Sunset Park, Red Hook)",
+      "grade3_math_proficient_pct": 61.3,
+      "grade3_ela_proficient_pct": 59.7,
+      "k2_math_above_median_pct": 48.9,
+      "k2_reading_above_median_pct": 51.2
+    }
+  },
+  "equityGap": {
+    "math_gap_d2_vs_d7": 42.8,
+    "ela_gap_d2_vs_d7": 43.0,
+    "description": "The proficiency gap between the highest-performing district (Manhattan D2) and the lowest (Bronx D7) is over 40 percentage points"
+  },
+  "tutoringCosts": {
+    "nyc_average_hourly": "$40-150",
+    "low_income_access_pct": 16,
+    "high_income_access_pct": 68,
+    "enrichment_spending_gap_ratio": "9:1",
+    "description": "High-income families spend 9x more on enrichment than low-income families ($6,588 vs $734 per child/year)"
+  },
+  "sleepScience": {
+    "forgetting_curve_24hr_pct": 67,
+    "sleep_retention_boost_pct": "10-20",
+    "children_benefit_more_than_adults": true,
+    "source": "Ebbinghaus replicated by Murre & Dros 2015; Payne 2012; Wilhelm et al. 2013"
+  }
+}

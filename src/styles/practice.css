@@ -1,0 +1,216 @@
+/* Practice Mode — Matches mockup exact styling */
+[data-theme="practice"] {
+  --bg-primary: #fDF5DF; /* very light yellowish background */
+  --bg-secondary: #FDE7A9; /* yellow background for genre section */
+  --text-primary: #3B2A1A; /* dark brown */
+  --accent: #E86B2F; /* orange buttons */
+  --font-heading: 'Quicksand', sans-serif;
+  --font-body: 'Nunito', sans-serif;
+}
+
+[data-theme="practice"] .practice-container {
+  min-height: 100vh;
+  background: #FEF9EA;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 80px;
+}
+
+[data-theme="practice"] .practice-header {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #C4E4F9; /* sky blue backing */
+}
+
+[data-theme="practice"] .status-bar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px 24px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: #333;
+  z-index: 10;
+}
+
+[data-theme="practice"] .scenery-container {
+  position: relative;
+  width: 100%;
+  padding-bottom: 20px;
+}
+
+[data-theme="practice"] .lunas-title {
+  position: absolute;
+  top: 10%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 2.8rem;
+  color: #4A3A2A;
+  z-index: 2;
+  text-shadow: 2px 2px 0px #FFF, -2px -2px 0px #FFF, 2px -2px 0px #FFF, -2px 2px 0px #FFF;
+}
+
+[data-theme="practice"] .scenery-bg {
+  width: 100%;
+  display: block;
+}
+
+[data-theme="practice"] .practice-body {
+  flex: 1;
+  background: #F8E39D; /* yellow tone from mockup */
+  margin-top: -38px; /* Cuts off the top banner halfway */
+  position: relative;
+  z-index: 5;
+}
+
+[data-theme="practice"] .section-title {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.2rem;
+  color: #4A3A2A;
+  padding: 16px 20px 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+[data-theme="practice"] .genre-scroll {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  overflow-x: auto;
+  padding: 8px 20px 24px;
+  -webkit-overflow-scrolling: touch;
+}
+
+[data-theme="practice"] .genre-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+[data-theme="practice"] .genre-btn {
+  background: transparent;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  cursor: pointer;
+}
+
+[data-theme="practice"] .genre-icon-bg {
+  width: 70px;
+  height: 70px;
+  border-radius: 16px;
+  background: #90d7e5;
+  border: 3px solid #333;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.5rem;
+  box-shadow: 0 4px 0 #333;
+  transition: transform 0.1s;
+}
+
+[data-theme="practice"] .genre-btn:hover .genre-icon-bg {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #333;
+}
+
+/* Hardcode colors based on child order to match random cute background colors */
+[data-theme="practice"] .genre-btn:nth-child(1) .genre-icon-bg { background: #9bd7db; }
+[data-theme="practice"] .genre-btn:nth-child(2) .genre-icon-bg { background: #d7abd6; }
+[data-theme="practice"] .genre-btn:nth-child(3) .genre-icon-bg { background: #d5aa7a; }
+[data-theme="practice"] .genre-btn:nth-child(4) .genre-icon-bg { background: #cbb493; }
+[data-theme="practice"] .genre-btn:nth-child(5) .genre-icon-bg { background: #55a8e0; }
+[data-theme="practice"] .genre-btn:nth-child(6) .genre-icon-bg { background: #f9aec4; }
+
+[data-theme="practice"] .genre-label {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #333;
+}
+
+[data-theme="practice"] .book-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  padding: 24px 20px;
+  background: #FCF4DD;
+  border-top: 3px solid #E6CD8C;
+}
+
+@media (max-width: 768px) {
+  [data-theme="practice"] .book-grid {
+    grid-template-columns: repeat(4, 1fr); /* 4 cols based on mockup */
+    gap: 12px;
+  }
+}
+
+/* Override book covers for practice mode */
+[data-theme="practice"] .book-cover {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+}
+
+[data-theme="practice"] .book-cover .cover-image {
+  border: 3px solid #333;
+  border-radius: 12px;
+  box-shadow: 0 4px 0 #333;
+  aspect-ratio: 3/4;
+  height: auto;
+  width: 100%;
+}
+
+/* We don't render standard cover-info here, we'll edit BookCover component directly 
+   Wait, if BookCover is shared, maybe easiest to style it depending on mode */
+
+[data-theme="practice"] .practice-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 80px;
+  background: #aada77; /* grass green */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+  z-index: 100;
+  border-top: 2px solid #89BA5E;
+}
+
+[data-theme="practice"] .nav-pill {
+  background: #EB7C46;
+  border: 2px solid #333;
+  color: white;
+  padding: 12px 32px;
+  border-radius: 50px;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.3rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 0 #333;
+  cursor: pointer;
+}
+
+[data-theme="practice"] .nav-pill:active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 #333;
+}
+
+/* Hide original global app bottom-nav */
+[data-theme="practice"] ~ .bottom-nav {
+  display: none !important;
+}

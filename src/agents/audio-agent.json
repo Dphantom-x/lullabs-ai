@@ -1,0 +1,12 @@
+{
+  "name": "Lullabs Audio Agent",
+  "description": "Generates lullaby audio from story context, then generates synchronized lyrics from the audio using a separate model call.",
+  "version": "1.0.0",
+  "capabilities": {
+    "inputs": ["storySummary", "characterName", "childName"],
+    "outputs": ["lullabyAudio", "synchronizedLyrics", "fadeConfiguration"],
+    "pipeline": ["lyria-audio-generation", "gemini-lyrics-transcription"]
+  },
+  "model": "lyria-3-pro-preview",
+  "protocol": "a2a-v0.3"
+}

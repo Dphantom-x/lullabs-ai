@@ -1,0 +1,12 @@
+{
+  "name": "Lullabs Voice Interaction Agent",
+  "description": "Powers the Practice Mode interactive Q&A. Listens to children's spoken answers, evaluates correctness, and responds with warm encouragement or gentle hints.",
+  "version": "1.0.0",
+  "capabilities": {
+    "inputs": ["childAudio", "expectedAnswer", "acceptableAnswers", "attemptCount"],
+    "outputs": ["isCorrect", "spokenResponse", "hint"],
+    "interactionStyle": "Dora-the-Explorer call-and-response with 2500ms silence timeout for children"
+  },
+  "model": "gemini-2.5-flash",
+  "protocol": "a2a-v0.3"
+}

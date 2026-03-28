@@ -1,0 +1,12 @@
+{
+  "name": "Lullabs Illustration Agent",
+  "description": "Generates children's book illustrations with sequential context chaining for character and style consistency across pages.",
+  "version": "1.0.0",
+  "capabilities": {
+    "inputs": ["illustrationPrompt", "globalStyle", "characterDescriptions", "previousIllustrations"],
+    "outputs": ["illustrationImage"],
+    "technique": "Sequential Context Chaining — passes previous visual outputs forward to maintain consistency"
+  },
+  "model": "imagen-4.0-generate-001",
+  "protocol": "a2a-v0.3"
+}

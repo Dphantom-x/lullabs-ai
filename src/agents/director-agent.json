@@ -1,0 +1,12 @@
+{
+  "name": "Lullabs Director Agent",
+  "description": "Orchestrates the complete bedtime story generation pipeline. Analyzes inputs, plans the story, and delegates to specialist agents.",
+  "version": "1.0.0",
+  "capabilities": {
+    "inputs": ["storyTemplate", "curriculumTopic", "childDrawing", "homeworkImage"],
+    "outputs": ["storyPlan", "pageSequence", "illustrationPrompts", "lullabySummary"],
+    "delegatesTo": ["vision-agent", "illustration-agent", "audio-agent"]
+  },
+  "model": "gemini-2.5-flash",
+  "protocol": "a2a-v0.3"
+}

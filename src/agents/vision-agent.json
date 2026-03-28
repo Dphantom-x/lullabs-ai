@@ -1,0 +1,12 @@
+{
+  "name": "Lullabs Vision Agent",
+  "description": "Analyzes uploaded images — both children's drawings (to extract character descriptions) and homework sheets (to extract curriculum topics).",
+  "version": "1.0.0",
+  "capabilities": {
+    "inputs": ["imageBase64", "analysisType"],
+    "outputs": ["characterDescription", "curriculumExtraction"],
+    "analysisTypes": ["childDrawing", "homeworkSheet"]
+  },
+  "model": "gemini-2.5-flash",
+  "protocol": "a2a-v0.3"
+}
