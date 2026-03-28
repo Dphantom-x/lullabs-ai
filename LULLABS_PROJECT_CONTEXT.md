@@ -1,457 +1,904 @@
 # LULLABS — Complete Project Context
 
 ## What is this document?
-This is the complete project context for Lullabs, an AI-powered EdTech platform being built for a Google Gemini Live API + ADK hackathon (March 27-28, 2026, NYC). Feed this entire document to your AI coding assistant so it understands the full scope, architecture, design decisions, data schemas, and demo requirements.
+This is the complete, audited project context for Lullabs as it actually exists in code. Last updated March 28, 2026. Every detail below was verified by reading every source file in the repository.
 
 ---
 
-## Project Overview
+## Section 1: Project Overview
 
-**Lullabs** transforms a child's daily school curriculum into personalized bedtime stories and interactive learning experiences. It has two modes:
+**Lullabs** is an AI-powered EdTech platform that transforms a child's school curriculum into personalized bedtime stories and interactive learning experiences. Built for the Google Gemini Live API + ADK hackathon (March 27-28, 2026, NYC / NYC Open Data Week).
 
-1. **Bedtime Story Mode** — Parents upload their child's schoolwork (drawings, lesson plans, homework) and Lullabs generates a complete illustrated storybook that weaves curriculum concepts into a classic narrative template, integrates the child's own artwork as a recurring character, and ends with a personalized lullaby that references the story.
+### Two Modes
 
-2. **Practice Mode (LeapFrog Mode)** — An interactive voice-and-visual learning experience where kids practice skills (telling time, phonics, counting) through Dora-the-Explorer-style call-and-response within an adventure story. Ends with an energetic dance song as a reward.
+1. **Bedtime Story Mode** — Parents upload homework or pick a curriculum topic, optionally upload a child's drawing, and select a story template. Lullabs generates a complete 10-page illustrated storybook that weaves curriculum concepts into a narrative adventure, integrates the child's drawing as a recurring character, and ends with a personalized AI-generated lullaby with synchronized lyrics.
 
-**Key distinction:** Bedtime Mode is a READING experience — the parent reads the generated book to the child. The AI does NOT narrate the story aloud. The ONLY audio the AI produces in Bedtime Mode is the lullaby at the end. Practice Mode IS the interactive voice experience powered by Gemini Live API.
+2. **Practice Mode** — An interactive voice-and-visual learning experience where kids practice skills (telling time, phonics, counting) through adventure stories with Dora-the-Explorer-style call-and-response. Practice Mode uses either the Gemini Live API (via WebSocket to a Python backend) or browser-native Speech Recognition/Synthesis for voice interaction. Ends with an energetic dance song with movement prompts as a reward.
 
----
+**Key distinction:** Bedtime Mode is a READING experience — the parent reads the generated book to the child. The only audio AI produces in Bedtime Mode is the lullaby at the end. Practice Mode IS the interactive voice experience.
 
-## Hackathon Context
-
+### Hackathon Context
 - **Event:** Google Gemini Live API + ADK Hackathon, NYC Open Data Week
 - **Dates:** March 27 (evening kickoff) + March 28 (all-day build + demo)
-- **Categories:** "The Live Agent" and "The Creative Storyteller"
+- **Categories:** "The Creative Storyteller" (primary), "The Live Agent" (secondary via Practice Mode)
 - **Required tech:** Gemini Live API, Google ADK (Agent Development Kit)
-- **Prize:** Up to 4 tickets to Google I/O + private pitch with AI Futures Fund
-- **Anti-patterns explicitly banned:** Basic RAG, medical/mental health bots
-- **Demo format:** 5-6 minute live presentation to judges and attendees
-- **Our category:** Creative Storyteller (primary), Live Agent (secondary via Practice Mode)
+- **Demo format:** 5-6 minute live presentation to judges
 
 ---
 
-## Tech Stack
+## Section 2: Tech Stack (as actually used)
 
-- **Frontend:** React (Vite or Next.js) with CSS modules or Tailwind
-- **AI Engine:** Google Gemini API (Vertex AI) for story generation, image generation, and music generation (Lyria)
-- **Voice Interaction:** Gemini Live API for Practice Mode's interactive Q&A
-- **Agent Orchestration:** Google ADK for multi-agent pipeline
-- **UI Design:** Google Stitch for initial designs, then coded implementation
-- **Development:** Claude Code + Google Antigravity IDE
-- **Deployment:** Local for hackathon demo (no cloud deployment needed)
-- **API Access:** Google Cloud credits provided at hackathon for Gemini API calls
+### Frontend
+- **React 18.3.1** with **Vite 5.4.0** bundler
+- **react-router-dom 6.26.0** for client-side routing
+- **JSZip 3.10.1** for test run data export
+- **Plain CSS** (no Tailwind, no CSS modules) with 4 CSS files
+- **Google Fonts:** Quicksand (headings), Nunito (body), Lora (story text)
 
----
+### AI Models (exact strings from code)
+| Model | Purpose | Called via |
+|-------|---------|-----------|
+| `gemini-2.5-flash` | Story generation, drawing analysis, homework analysis, voice evaluation, lyrics transcription, practice lessons, dance movements | `geminiCall()` in apiConfig.js |
+| `imagen-4.0-generate-001` | Illustration generation (children's book style) | `imagenCall()` in apiConfig.js |
+| `lyria-3-pro-preview` | Lullaby audio generation (2 min, soft acoustic) | `lyriaCall()` in apiConfig.js |
+| `lyria-3-clip-preview` | Dance song audio generation (90s, upbeat) | Direct fetch in danceGenerator.js |
+| `gemini-2.5-flash-native-audio-latest` | Gemini Live API for real-time voice interaction | server.py WebSocket relay |
 
-## Design Language — Two Visual Modes
+### API Endpoints
+- **Gemini Text:** `https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}`
+- **Imagen:** `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key={key}`
+- **Lyria:** `https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}` (with audio response modality)
+- **Gemini Live WebSocket:** `ws://localhost:8000/ws/practice` (via Python FastAPI relay)
 
-The app uses TWO distinct design aesthetics:
+### Backend (Practice Mode voice only)
+- **FastAPI** Python server (`server.py`)
+- Relays audio between browser WebSocket and Gemini Live API
+- Uses `google-genai` library, `Puck` voice preset
+- Dependencies: fastapi, uvicorn, websockets, google-genai, python-dotenv
 
-### Parent/Adult Aesthetic (Bedtime Mode, Story Creator, Landing Page, Settings)
-- **Mood:** Warm, premium, trustworthy, calming — like Headspace or Calm
-- **Colors:** Deep navy (#0B1226), soft indigo (#2D2B55), warm cream (#FFF8E7), gold accent (#D4A854), muted lavender (#9B8EC4)
-- **Typography:** Quicksand for headings (rounded, friendly), Nunito for body (readable), Lora for story text (serif, storybook feel)
-- **Corners:** 12-16px border radius everywhere
-- **Shadows:** Soft, warm-toned box shadows
-- **Animations:** Slow, gentle, nothing sudden
-- **Feel:** "A parent reading by lamplight"
-
-### Kid/Play Aesthetic (Practice Mode Library, Interactive Lessons, Dance Player)
-- **Mood:** Bright, playful, tactile, energetic — like LeapFrog or Duolingo Kids
-- **Colors:** Warm coral (#FF6B6B), sunny yellow (#FFE66D), sky blue (#4ECDC4), fresh green (#95E08E), bright orange (#FF9F43), cloud white (#FFF)
-- **Typography:** Quicksand Bold for headings, Nunito for body, all larger font sizes
-- **Corners:** 16-24px border radius, more rounded/pill shapes
-- **Shadows:** Colorful, playful shadows
-- **Animations:** Bouncy, springy, celebratory
-- **Feel:** "A colorful playground"
-
-### Shared Elements
-- Tab bar at top switches between modes (visual theme changes with tab)
-- Child's name and avatar shown in both modes ("Emma's Bookshelf" / "Emma's Learning Lab")
-- BookCover component is reused but styled differently per mode
+### Deployment
+- **Docker** multi-stage build (Node 20 alpine → Nginx alpine)
+- **Google Cloud Run** (us-east1, 512Mi memory, port 8080)
+- Nginx serves static build with SPA routing fallback
 
 ---
 
-## Screen-by-Screen Breakdown
+## Section 3: Architecture
 
-### Screen 1: Landing Page (route: /)
-**Purpose:** Public marketing page. Not connected to the app demo.
-**Users see:** Hero with Lullabs logo and tagline "Turn today's lessons into tonight's adventures", feature overview of two modes, 3 research stat cards (forgetting curve, sleep consolidation, equity gap), waitlist email signup, social links (Instagram, LinkedIn), "Built with Google Gemini, ADK, and Lyria" badge strip.
-**Interactions:** Email signup (can be non-functional), social links open in new tab.
-**Design:** Parent aesthetic. Warm, premium, editorial.
-**NOT connected to the demo app** — demo runs separately on local device.
+### A2A Agent Structure
+The app implements a local Agent-to-Agent (A2A) protocol (v0.3) with 5 agent cards in `src/agents/`:
 
-### Screen 2: App Shell with Tab Navigation (route: /app)
-**Purpose:** Main app container. Always visible.
-**Layout:** Top tab bar with two tabs: "Bedtime Stories" (moon icon, bedtime palette when active) and "Practice Mode" (sun icon, practice palette when active). Below tabs: child profile strip ("Emma's Library" + small avatar). Content area below renders the active tab's library.
-**Default:** Bedtime Stories tab is active on load.
-**Behavior:** Tapping a tab switches content with crossfade animation. The entire color scheme shifts between bedtime (dark/warm) and practice (bright/colorful) palettes.
+| Agent | File | Model | Role |
+|-------|------|-------|------|
+| **Director Agent** | `director-agent.json` | gemini-2.5-flash | Orchestrates story pipeline, plans page sequences, delegates to other agents |
+| **Vision Agent** | `vision-agent.json` | gemini-2.5-flash | Analyzes uploaded images (drawings → character descriptions, homework → curriculum extraction) |
+| **Illustration Agent** | `illustration-agent.json` | imagen-4.0-generate-001 | Generates children's book illustrations with sequential context chaining |
+| **Audio Agent** | `audio-agent.json` | lyria-3-pro-preview | Generates lullaby audio, then lyrics via Gemini transcription |
+| **Voice Agent** | `voice-agent.json` | gemini-2.5-flash | Powers Practice Mode Q&A, evaluates spoken answers |
 
-### Screen 3: Lullaby Mode Library (rendered inside /app when Bedtime tab active)
-**Purpose:** Bookshelf of past bedtime stories.
-**Layout:** Dark navy background. Responsive grid of BookCover cards (2 cols mobile, 3-4 cols tablet/desktop). First item is "+ New Story" card (dashed border, plus icon, "Create tonight's story"). Remaining 6-8 items are static fake book covers with titles, illustrations, and dates.
-**Interactions:** Tap "+ New Story" → navigates to Story Creator. Tap a completed story → opens Storybook Reader with that story. Most covers are non-functional (static decoration).
-**Data:** Array of LullabyBook objects (see schemas below).
+**Registry** (`src/agents/registry.js`): Local agent discovery and task delegation with console logging. In production would be a distributed service.
 
-### Screen 4: Story Creator / Upload Page (route: /app/create)
-**Purpose:** Parent configures tonight's bedtime story.
-**Layout:** Three sections in cards, stacked vertically:
-1. **"Choose a Story"** — Horizontal scrollable row of 5-6 story template cards (Knight's Quest, Pirate Treasure Hunt, Space Explorer, Forest Fairy, Underwater Adventure, Dragon's Riddle). Single-select.
-2. **"Today's Lesson"** — Toggle between "Pick a topic" (grade > subject > topic dropdowns) and "Upload homework" (photo upload zone). For demo: pre-selected Grade 1 > Math > Telling Time.
-3. **"Emma's Drawing"** — Upload zone (dashed border, camera icon) with "Choose from past drawings" gallery (2-3 pre-loaded). For demo: pre-loaded butterfly drawing.
-**Bottom:** "Create Tonight's Story" button. Disabled until template + topic selected. Drawing optional but encouraged.
-**On submit:** Navigates to Loading Screen → then Storybook Reader.
-**Demo mode:** Skips generation, loads cached story after 4-second loading screen.
+### Story Generation Pipeline (Bedtime Mode)
+1. **Drawing Analysis** (`drawingAnalyzer.js`) — Gemini Vision analyzes child's drawing → returns character name, personality, colors, story role
+2. **Homework Analysis** (`homeworkAnalyzer.js`) — Gemini Vision analyzes homework photo → returns subject, topic, key concepts
+3. **Director Agent** (`storyDirector.js`) — Gemini creates a 10-page story plan with the P-C-R-I-V framework (Premise, Characters, Rising action, Integration, Victory). Uses detailed system prompt with layout types, mood progression, curriculum integration rules. Has hardcoded optimized plans for two demo combos (Forest Fairy + Handwashing, Knight's Quest + Telling Time)
+4. **Illustration Generation** (`storyDirector.js`) — Imagen generates illustrations sequentially with style prefix: "Children's book illustration in warm watercolor style, soft edges, dreamlike quality, gentle lighting." First page blocks; remaining pages generate in background (max 3 parallel)
+5. **Lullaby Pipeline** (`lullabyPipeline.js`) — Lyria generates 2-minute acoustic lullaby → Gemini transcribes synchronized lyrics from the audio → stored in audioStore
 
-### Screen 5: Loading Screen (overlay, 4 seconds in demo)
-**Purpose:** Build anticipation while story generates.
-**Layout:** Full-screen dark starry background with gentle twinkling animation. Cycling text messages in center: "Weaving Emma's drawing into the story..." → "Adding today's math lesson..." → "Composing a lullaby..." → "Almost ready..."
-**Behavior:** In demo mode, shows for exactly 4 seconds then transitions to Storybook Reader. In real mode, shows until generation completes.
+### Practice Mode Architecture
+- **Pre-built practice story** (`practiceStoryData.js`): "Dr. When and the Time Travelers" — 9 pages with `agentContext` fields for each interactive page
+- **GeminiLiveButton** component: Hold-to-talk WebSocket connection to FastAPI backend, which relays audio to Gemini Live API
+- **Fallback**: VoiceInteraction component using browser Speech Recognition/Synthesis with Gemini evaluation for answer checking
+- **Dance reward**: Lyria generates 90s upbeat song → Gemini generates synchronized movement prompts
 
-### Screen 6: Storybook Reader (route: /app/read/:bookId)
-**Purpose:** The core reading experience. Parent reads aloud to child.
-**Layout:** Full-screen, immersive. NO visible chrome by default. Each page: large illustration (~65% of screen, top), story text in serif font on semi-translucent dark panel (~35%, bottom). Page number in bottom corner. Background color subtly shifts warmer/darker as story progresses.
-**Navigation:** Horizontal swipe left/right with page-flip animation (CSS transform rotateY with perspective). Optional paper-turning sound effect (toggleable).
-**Hidden top bar:** Swipe down or tap top edge reveals: back arrow, story title, page counter (e.g., "3 of 12"). Auto-hides after 3 seconds.
-**Final page:** "The End" with decorative flourish, moon icon, and "Play Emma's Lullaby" button. Tapping transitions to Lullaby Player.
-**IMPORTANT:** This screen is the SAME component for both Bedtime and Practice modes. Practice mode adds interactive overlays on certain pages (see Screen 10).
+### Progressive Streaming / Async Loading
+- Story generation returns at ~40-50% progress (page 1 illustration ready)
+- User starts reading while remaining illustrations generate in background
+- Lullaby generates in background — LullabyPlayer polls `hasLullabyAudio()` until ready
+- `useStoryGeneration` hook manages all state and exposes `addIllustration()` for progressive updates
 
-### Screen 7: Lullaby Player (route: /app/lullaby/:id)
-**Purpose:** Plays the AI-generated lullaby after the bedtime story.
-**Layout:** Full-screen dark starry background with very slow twinkling particles. Center: lullaby title in cream text, gentle pulsing circle or waveform animation. Below: scrolling lyrics area (current line highlighted and centered). Bottom: play/pause, restart, exit buttons.
-**Audio behavior:** HTML5 Audio or Web Audio API. Programmatic volume fade from 1.0 to 0.0 over last 30-45 seconds using gain node or setInterval. When complete: "Goodnight, Emma" message with exit/restart.
-**Lyrics sync:** Divide total duration by number of lines for approximate timing. Current line highlights brighter and slightly larger.
-**Design:** Everything sleepy — low contrast, slow animations, nothing jarring.
-
-### Screen 8: Practice Mode Library (rendered inside /app when Practice tab active)
-**Purpose:** Library of interactive learning adventures.
-**Layout:** BRIGHT background (practice palette). Horizontal scrollable genre pills at top: "All", "Telling Time", "Letter Sounds", "Counting", "Shapes & Colors", "Words of the Day". Tapping filters the grid. Book grid below (same BookCover component but bright/colorful styling). First book has "New!" badge and is the only functional one. 8-12 total covers.
-**Interactions:** Tap genre pill to filter. Tap functional book → opens Practice Lesson Reader.
-**Design:** Kid aesthetic — saturated colors, big rounded shapes, playful.
-
-### Screen 9: Practice Lesson Reader (route: /app/practice/:bookId)
-**Purpose:** Interactive learning experience with Dora-style Q&A.
-**Layout:** SAME base as Storybook Reader (full-screen, swipe navigation, hidden top bar). But on pages where `hasInteraction: true`, the bottom panel becomes an interactive zone instead of passive text.
-**Interaction types:**
-- **Voice (Gemini Live API):** Question text displayed, pulsing mic button, character avatar asking. States: idle → listening → processing → correct (green check + "Amazing!") → incorrect (gentle "Try again!").
-- **Tap/Click:** Tappable zones on the illustration with subtle glow. Correct tap = celebration. Wrong = gentle retry.
-- **Multiple Choice:** 2-3 large illustrated answer buttons. Correct = confetti + advance. Wrong = button shakes + encouragement.
-**Page doesn't advance until interaction is completed.**
-**Final page:** Celebration screen: "Amazing job, Emma! You got 4 out of 5!" with confetti, trophy, and "Ready to dance?" button.
-
-### Screen 10: Dance Song Player (route: /app/dance/:id)
-**Purpose:** Energetic reward song with movement instructions.
-**Layout:** COMPLETE visual contrast from lullaby. Bright saturated background, bouncing color shifts. Center: animated character dancing (CSS sprite or bouncing illustration). Large movement prompts cycling in big bold text: "JUMP UP AND DOWN!" → "WIGGLE YOUR ARMS!" → "SPIN AROUND!" → "CLAP YOUR HANDS!" Each prompt bounces in and stays 4-5 seconds.
-**Audio:** Energetic song playing. Movement prompts synced to timing. Optional lyrics at bottom (secondary).
-**End:** "YOU DID IT!" with fireworks/confetti, "Dance Again!" and "Back to Library" buttons.
-**Design:** Maximum energy. Think Just Dance for toddlers.
-
-### Screen 11: Parent Dashboard (PITCH DECK ONLY — not built as live UI)
-**Purpose:** Shows where parents monitor child's progress.
-**Content:** Child profile + streak, subjects studied (Reading, Math, Science with progress bars), words learned count, books read count, reading time total, recent activity timeline.
-**Implementation:** Static mockup image in the pitch deck slides. NOT a live screen in the app.
+### Demo Mode vs Real Mode
+- **Demo mode** (default: `true`, toggled via `?demo=true` URL param or triple-tap logo)
+- In demo mode: `useStoryGeneration.startGeneration()` simulates 700ms-stepped progress, returns `demoBedtimeStory` data
+- Two **cached demo combos** in StoryCreator detect specific template+topic combinations and load pre-generated assets from `/cached-demo1/` or `/cached-demo2/` directories (director plans, illustrations, lullaby audio+lyrics)
+- `LoadingOverlay` in demo mode animates 0→100% over configurable duration, dismisses itself
 
 ---
 
-## Data Schemas
+## Section 4: Every Screen (with routes)
 
-### LullabyBook (Bedtime Story)
-```typescript
-interface LullabyBook {
-  id: string;
-  title: string;
-  coverImage: string;
-  dateCreated: string;
-  dateRead: string | null;
-  pageCount: number;
-  curriculum: {
-    grade: string;
-    subject: string;
-    topic: string;
-  };
-  storyTemplate: string;
-  characterName: string;
-  characterDrawing: string;
-  pages: StoryPage[];
-  lullaby: Lullaby | null;
+### `/` — Landing Page (`LandingPage.jsx`)
+- Hero section: "Lullabs" logo, tagline "Turn today's lessons into tonight's adventures", "Open App" button
+- 3 feature cards: Bedtime Stories, Practice Mode, AI Lullabies
+- 3 stat cards: 67% (forgetting curve), 10-20% (sleep retention boost), 9x (enrichment spending gap)
+- Waitlist email signup form (non-functional)
+- Footer: "Built with Google Gemini, Lyria & Imagen" + Instagram/LinkedIn links
+- Hidden test button: visible with `?test=true`, calls `testApiConnection()`
+- Logo tap triggers `useDemoMode` hook for demo mode toggle
+- **Design:** Warm, premium, editorial (parent aesthetic)
+
+### `/app` — App Shell (`AppShell.jsx`)
+- TabBar at top: 🌙 "Bedtime Stories" / ⚙️ "Practice Mode" toggle
+- Renders LullabyLibrary or PracticeLibrary based on `activeTab` state
+- Hidden clickable div for toggling back from practice to bedtime
+- **Design:** Tab bar has brown background (#543A2A) with cream active state
+
+### `/app` (Bedtime tab active) — Lullaby Library (`LullabyLibrary.jsx`)
+- Dark navy background (`library-bg` class)
+- "+ New" card navigates to `/app/create`
+- Grid of 11 `BookCover` components from `fakeBedtimeBooks`
+- Bottom nav: 4 icons (home 🏠, book 📖, search 🔍, settings ⚙️) — settings icon navigates to `/app/dashboard`
+- **Design:** Deep dark theme, 4-column grid, 3:4 aspect ratio book cards
+
+### `/app` (Practice tab active) — Practice Library (`PracticeLibrary.jsx`)
+- Bright yellow/blue background with scenery image header
+- Genre filter buttons: All, Adventure 🏔️, Fantasy 🧙, Animals 🐾, Mystery 🔎, Science 🔬, Fairytales 🧚 (6 genres from `practiceGenres`)
+- Grid of 8 `BookCover` components from `fakePracticeBooks` (only `isPlayable` ones navigate)
+- Bottom nav: "Home" button + page indicator
+- **Design:** Kid aesthetic — saturated colors, 3D genre buttons, grass-green bottom nav
+
+### `/app/create` — Story Creator (`StoryCreator.jsx`)
+- Full-screen starry background
+- Panel 1: 6 story template cards in 3-column grid (Knight's Quest, Pirate Treasure, Space Explorer, Forest Fairy, Underwater Adventure, Dragon's Riddle) with cover images from `/creat-page-ui/`
+- Panel 2: Toggle between "Pick a Topic" (grade/subject/topic dropdowns) and "Upload Homework" (image upload)
+- Panel 3: Drawing upload area with preview
+- "Create Tonight's Story" button → checks for cached demo combos → starts generation → shows LoadingOverlay → navigates to `/app/read/{id}`
+- **Design:** Dark translucent panel with backdrop blur over starry background
+
+### `/app/read/:bookId` — Storybook Reader (`StorybookReader.jsx`)
+- Full-screen immersive reader with 4 bedtime layout types:
+  - `vignetteCaption` — centered framed image + bottom caption
+  - `fullBleedNoText` — full-bleed image only
+  - `minimalText` — text overlay on colored background
+  - `fullBleedOverlay` — full-bleed image with positioned text overlay (topLeft, topRight, bottomLeft, bottomRight, center)
+- Navigation: tap left/right sides, arrow keys, touch swipe (>50px threshold)
+- TopBar (auto-hides after 3s): back button, title, page counter
+- Bedtime interactive pages: MultipleChoiceInteraction or VoiceInteraction overlays (blocked until completed)
+- Final page: "The End" with flourish, moon icon, "Play Lullaby" button → `/app/lullaby/{id}`
+- Illustration loading with shimmer placeholder, fallback emoji if generation fails
+- **Design:** Immersive, no chrome by default
+
+### `/app/practice/:bookId` — Practice Reader (same `StorybookReader.jsx`)
+- Same component, different behavior when `isPractice` detected from bookId
+- Practice layout: illustration (top) + text panel (bottom) + GeminiLiveButton (red hold-to-talk button, bottom-right)
+- Auto-narration via browser Speech Synthesis on each page
+- Score tracking across interactive pages
+- Celebration page: 🏆 trophy, score message, "Ready to Dance?" button → `/app/dance/{id}`
+- **Design:** Brighter, more interactive feel
+
+### `/app/lullaby/:id` — Lullaby Player (`LullabyPlayer.jsx`)
+- Full-screen dark starry background with 50 animated CSS stars
+- States: Waiting (moon + "Composing lullaby..."), Playing (title, waveform animation, lyrics, controls), Goodnight (large moon + "Goodnight, {name}")
+- Lyrics sync via `LyricsScroller` component (active line highlighted, auto-scrolls)
+- Volume fade: linear decrease from `fadeStartTime` to end of track
+- Audio controls: play/pause toggle, restart, save/download
+- Diagnostic panel on error (shows blob URL status, audio store state)
+- **Design:** Maximum sleepiness — low contrast, slow animations, gentle pulsing
+
+### `/app/dance/:id` — Dance Song Player (`DanceSongPlayer.jsx`)
+- Pre-dance screen: 💃 emoji, title, "Let's Dance!" button
+- During dance: animated dancer (video with emoji fallback), MovementPrompt component showing current movement with emoji, progress bar, cycling background hue
+- Post-dance: Confetti explosion, "YOU DID IT!", replay/back buttons
+- Uses `useAudioPlayer` hook for audio playback
+- Fallback timer when no audio (100ms intervals simulating playback)
+- **Design:** Maximum energy — cycling rainbow background, bouncy animations
+
+### `/app/dashboard` — Parent Dashboard (`ParentDashboard.jsx`)
+- **Actually built as a live screen** (not just a mockup!)
+- Header: back button, child avatar, "Emma · Grade 1 · District 2"
+- Progress overview: 4 stat cards (Books Read: 12, Practice Sessions: 8, Reading Time: 3.5hrs, Streak: 5 days)
+- Math benchmarks: Emma (72%) vs District 2 (71.8%) vs Citywide (62.5%) vs District 7 (42.3%) — bar chart visualization
+- Reading benchmarks: Emma (65%) vs district/citywide comparisons
+- Equity gap callout box with NYC achievement gap data
+- Subjects studied: 4 progress bars (Math 72%, Reading 65%, Science 45%, Life Skills 80%) with topic lists
+- Recent activity: 5 hardcoded activity items with emoji/title/type/date
+- **Data source:** `nycOpenData.json` for real NYC district statistics
+- **Design:** All inline styles, clean dashboard layout
+
+---
+
+## Section 5: Every Component
+
+| Component | File | Purpose | Used By |
+|-----------|------|---------|---------|
+| **BookCover** | `BookCover.jsx` | Book card with cover image/emoji, title, progress bar. Two modes: bedtime (dark card) and practice (bright card with border). Staggered animation delay. | LullabyLibrary, PracticeLibrary |
+| **ChildProfile** | `ChildProfile.jsx` | Shows DEMO_CHILD avatar + name + context label ("Bookshelf" / "Learning Lab") | TabBar area (imported but may be unused in final layout) |
+| **Confetti** | `Confetti.jsx` | 50 animated confetti pieces with random colors, sizes, rotation. 7-color palette. | StorybookReader (correct answer), DanceSongPlayer (finale) |
+| **GeminiLiveButton** | `GeminiLiveButton.jsx` | Red circular hold-to-talk button (fixed bottom-right). WebSocket to `ws://localhost:8000/ws/practice`. AudioWorklet for PCM capture. States: idle→connecting→listening→thinking→speaking. Spacebar support. Internal `AudioQueueManager` class. | StorybookReader (practice mode pages) |
+| **LoadingOverlay** | `LoadingOverlay.jsx` | Full-screen galaxy/stars overlay with animated moon, progressive star ring illumination, cycling messages. Background image from `/creat-page-ui/loading_202603280304.png`. Demo mode auto-animates; real mode tracks external progress. | StoryCreator |
+| **LyricsScroller** | `LyricsScroller.jsx` | Scrollable lyrics display with active line highlighting based on currentTime. Auto-scrolls to center active line. | LullabyPlayer |
+| **MovementPrompt** | `MovementPrompt.jsx` | Shows current dance movement emoji + text, re-keys on movement change for animation restart. | DanceSongPlayer |
+| **MultipleChoiceInteraction** | `MultipleChoiceInteraction.jsx` | Question + 3 choice buttons. Green/red feedback, celebration animation, 1.5s retry delay, 1.2s correct delay before callback. | StorybookReader (bedtime interactive pages) |
+| **PagePreview** | `PagePreview.jsx` | 180×240px thumbnail + fullscreen modal variant. Renders all 4 layout types. | TestPanel |
+| **TabBar** | `TabBar.jsx` | Two-tab toggle: 🌙 Bedtime Stories / ⚙️ Practice Mode. Brown background (#543A2A), pill shape. | AppShell |
+| **TestPanel** | `TestPanel.jsx` | Fixed floating dev panel (bottom-right, z-index 9999). API connection test, isolated Lyria/Imagen tests, Demo 1 & 2 runners, live preview runners, loading screen preview. Progress bars, ZIP download, page preview overlay. Visible when `?test=true`. | App.jsx (conditional) |
+| **TopBar** | `TopBar.jsx` | Back button + title + page info. Auto-hides after 3s. Shows on tap in top 60px area. | StorybookReader |
+| **VoiceInteraction** | `VoiceInteraction.jsx` | Full voice Q&A overlay with states: speaking→listening→processing→correct/incorrect/gaveAnswer. Browser Speech Recognition + Synthesis. Gemini evaluation fallback. Max attempts with answer reveal. Includes `HelpAgent` sub-component (Gemini tutor chat modal, red ? button). Text input fallback when no Speech Recognition. | StorybookReader (bedtime interactive pages) |
+
+---
+
+## Section 6: Data Schemas (actual shapes from code)
+
+### DEMO_CHILD (`demo.js`)
+```javascript
+{ name: 'Emma', avatar: 'E', grade: 'Grade 1' }
+```
+
+### demoBedtimeStory (`demo.js`)
+```javascript
+{
+  id: 'demo-bedtime-1',
+  title: 'The Knight and the Clock Tower',
+  curriculum: { grade: 'Grade 1', subject: 'Math', topic: 'Telling Time' },
+  characterName: 'Sparkle',
+  pages: [
+    {
+      pageNumber: 1,
+      layout: 'vignetteCaption' | 'fullBleedNoText' | 'minimalText' | 'fullBleedOverlay',
+      text: '...',
+      textPosition: 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight' | 'center',
+      textColor: '#...',
+      illustrationPrompt: '...',
+      hasInteraction: true | false,
+      interactionType: 'multipleChoice' | 'voice',
+      interactionData: { question, correctAnswer, options, hint, voiceAcceptableAnswers },
+      isLastPage: boolean
+    }
+    // ... 10 pages total
+  ],
+  lullaby: {
+    id: 'demo-lullaby-1',
+    title: 'Sparkle\'s Starlight Song',
+    audioUrl: '/lullaby/The_Knights_Pillow_Home.mp3',
+    durationSeconds: 120,
+    fadeStartTime: 90,
+    lyrics: [{ startTime: 0, line: '...' }, ...] // ~24 lines
+  }
 }
 ```
 
-### StoryPage
-```typescript
-interface StoryPage {
-  pageNumber: number;
-  illustration: string;
-  illustrationPrompt: string;
-  text: string;
-  isLastPage: boolean;
-  // Practice mode only:
-  hasInteraction: boolean;
-  interactionType?: 'voice' | 'tap' | 'multipleChoice' | 'drag';
-  interactionData?: {
-    question: string;
-    correctAnswer: string;
-    acceptableAnswers?: string[];
-    options?: string[];
-    hint: string;
-    tapZones?: { x: number; y: number; width: number; height: number; isCorrect: boolean }[];
-  };
+### demoPracticeLesson (`demo.js`)
+```javascript
+{
+  id: 'demo-practice-1',
+  title: 'The Clock Tower Adventure',
+  curriculum: { grade: 'Grade 1', subject: 'Math', topic: 'Telling Time' },
+  characterName: 'Professor Tick',
+  pages: [/* 10 pages with interactionType: 'voice' | 'multipleChoice' */],
+  danceSong: {
+    id: 'demo-dance-1',
+    title: 'The Time Dance!',
+    audioUrl: '/lullaby/Twelve_O_Clock_Mountain.mp3',
+    durationSeconds: 90,
+    bpm: 120,
+    movements: [{ text, startTime, duration, emoji }],
+    lyrics: [{ startTime, line }]
+  }
 }
 ```
 
-### Lullaby
-```typescript
-interface Lullaby {
-  id: string;
-  title: string;
-  audioUrl: string;
-  durationSeconds: number;
-  lyrics: { line: string; startTime: number }[];
-  storySummary: string;
-  fadeStartTime: number;
+### practiceStory (`practiceStoryData.js`)
+```javascript
+{
+  id: 'practice-drwhen-1',
+  title: 'Dr. When and the Time Travelers',
+  curriculum: { grade: 'Grade 1', subject: 'Math', topic: 'Telling Time' },
+  characterName: 'Dr. When',
+  pages: [
+    {
+      pageNumber: 1,
+      illustration: '/practice-content/pg1_202603280449.jpeg',
+      illustrationEmoji: '🦉',
+      text: '...',
+      narration: '...',  // auto-spoken by Speech Synthesis
+      hasInteraction: true | false,
+      agentContext: {     // for GeminiLiveButton
+        correctAnswer: '3 o\'clock',
+        topic: 'Telling Time',
+        pageDescription: '...',
+        hints: ['...']
+      }
+    }
+    // ... 9 pages total
+  ],
+  danceSong: { /* similar to demoPracticeLesson.danceSong */ }
 }
 ```
 
-### DanceSong
-```typescript
-interface DanceSong {
-  id: string;
-  title: string;
-  audioUrl: string;
-  durationSeconds: number;
-  bpm: number;
-  movements: {
-    text: string;
-    startTime: number;
-    duration: number;
-    emoji: string;
-  }[];
-  lyrics?: { line: string; startTime: number }[];
+### Story Templates (`storyTemplates.js`) — 6 templates
+```javascript
+{
+  id: 'knights-quest' | 'pirate-treasure' | 'space-explorer' | 'forest-fairy' | 'underwater-adventure' | 'dragons-riddle',
+  title: 'The Knight\'s Quest' | 'Pirate Treasure Hunt' | 'Space Explorer' | 'Forest Fairy' | 'Underwater Adventure' | 'The Dragon\'s Riddle',
+  icon: '⚔️' | '🏴‍☠️' | '🚀' | '🧚' | '🐠' | '🐉',
+  coverPlaceholder: '/creat-page-ui/Cover_for_{name}_202603280153.jpeg',
+  setting: '...',
+  protagonist: '...',
+  companionRole: '...',
+  challenges: [
+    { position: 'beginning' | 'middle' | 'climax', narrativeSetup: '...', curriculumSlot: '...' }
+  ],
+  windDown: ['...', '...'],
+  totalTargetPages: 10,
+  moodProgression: ['wonder', 'excitement', 'curiosity', 'tension', 'triumph', 'peace']
 }
 ```
 
-### StoryTemplate
-```typescript
-interface StoryTemplate {
-  id: string;
-  title: string;
-  coverPlaceholder: string;
-  setting: string;
-  protagonist: string;
-  companionRole: string;
-  challenges: {
-    position: 'beginning' | 'middle' | 'climax';
-    narrativeSetup: string;
-    curriculumSlot: string;
-  }[];
-  windDown: string[];
-  totalTargetPages: number;
-  moodProgression: string[];
+### Curriculum Topics (`curriculumTopics.js`)
+```javascript
+// grades: ['Grade 1', 'Grade 2', 'Grade 3']
+// subjects: { 'Grade 1': ['Math', 'Reading'], 'Grade 2': ['Math', 'Reading', 'Science'], ... }
+// topics: { 'Math': ['Telling Time', 'Addition', 'Shapes & Colors'], ... }
+// curriculumTopics: 4 topic objects with full question arrays
+{
+  id: 'telling-time',
+  grade: 'Grade 1',
+  subject: 'Math',
+  topic: 'Telling Time',
+  questions: [{
+    id: 'tt-1',
+    questionText: '...',
+    correctAnswer: '...',
+    supportedInteractions: ['voice', 'multipleChoice'],
+    voiceAcceptableAnswers: ['...'],
+    multipleChoiceOptions: ['...'],
+    illustrationPrompt: '...',
+    difficulty: 1 | 2 | 3,
+    hint: '...'
+  }]
 }
 ```
 
-### CurriculumTopic
-```typescript
-interface CurriculumTopic {
-  id: string;
-  grade: string;
-  subject: string;
-  topic: string;
-  questions: {
-    id: string;
-    questionText: string;
-    correctAnswer: string;
-    supportedInteractions: ('voice' | 'tap' | 'multipleChoice')[];
-    voiceAcceptableAnswers?: string[];
-    multipleChoiceOptions?: string[];
-    illustrationPrompt: string;
-    difficulty: 1 | 2 | 3;
-    hint: string;
-  }[];
+### Fake Books (`fakeBooks.js`)
+```javascript
+// fakeBedtimeBooks: 11 books
+{ id, title, author, coverColor, coverImage, progress, badge, dateCreated }
+// coverImage paths: /static/bedtime/*.jpeg
+
+// fakePracticeBooks: 8 books
+{ id, title, coverImage, progress, genre, isPlayable, badge }
+// coverImage paths: /static/practice mode/*.jpeg
+// Only books with isPlayable: true navigate to reader
+
+// practiceGenres: 6 genres
+{ id, name, icon, bgColor }
+// Icons: 🏔️ 🧙 🐾 🔎 🔬 🧚
+```
+
+### Lullaby Specs (`lullabySpecs.js`)
+```javascript
+{
+  style: 'Soft acoustic lullaby',
+  tempo: '60-70 BPM',
+  instruments: ['gentle piano', 'music box', 'soft acoustic guitar', 'optional light strings'],
+  mood: ['calming', 'warm', 'peaceful', 'sleepy'],
+  duration: '2-3 minutes',
+  fadeOut: 'last 30-45 seconds',
+  vocals: 'Gentle female vocal, soft and breathy, like a parent singing',
+  structure: 'Verse – Chorus – Verse – Chorus – Gentle Outro (humming)'
 }
 ```
 
-### StoryCreationInput
-```typescript
-interface StoryCreationInput {
-  storyTemplate: { id: string; title: string };
-  curriculum: {
-    grade: string;
-    subject: string;
-    topic: string;
-    homeworkImageUrl?: string;
-  };
-  drawing: {
-    imageUrl: string;
-    characterName?: string;
-    description?: string;
-  };
-  childName: string;
-  specialRequests?: string;
-}
+### Dance Movements (`danceMovements.js`)
+```javascript
+// movementVocabulary: 13 movements
+{ text: 'Jump up and down!', emoji: '🦘', energy: 'high' | 'medium' | 'low' }
+// sequenceMovements(durationSeconds, bpm) creates timed sequence
 ```
 
 ---
 
-## Demo Presentation Script (5-6 minutes)
+## Section 7: Engine Files
 
-### Opening: The Problem (60 seconds)
-- Start with equity statistics: achievement gap between Manhattan/Bronx, private tutoring costs ($40-150/hr), 84% of low-income families can't access after-school programs
-- Introduce the forgetting curve: students forget 67% within 24 hours without review
-- Sleep consolidation science: reviewing before sleep improves retention 10-20%, children benefit MORE than adults due to deeper slow-wave sleep
-- "What if every child had a personalized learning companion that turned today's lessons into tonight's adventures?"
+### `apiConfig.js` — Central API Configuration
+- Exports: `API_KEY`, model constants, `geminiCall()`, `imagenCall()`, `lyriaCall()`, `base64ToBlob()`
+- API key from `VITE_GEMINI_API_KEY` environment variable
+- `geminiCall(model, payload)` → POST to Gemini generateContent endpoint → returns JSON
+- `imagenCall(prompt, options)` → POST to Imagen predict endpoint → returns base64 data URL (PNG)
+- `lyriaCall(model, prompt)` → POST to Gemini with audio response modality → returns `{audio: {mimeType, data}, lyricsText}`
+- Error handling: checks `response.ok`, throws descriptive errors
 
-### The Solution: Lullabs (30 seconds)
-- One sentence: "Lullabs transforms your child's daily curriculum into personalized bedtime stories and interactive learning experiences, powered by Google Gemini"
-- Two modes: Bedtime Stories for parents to read, Practice Mode for kids to play
+### `storyDirector.js` — Director Agent (Story Planning)
+- **Model:** gemini-2.5-flash
+- **Prompt:** Massive system prompt with P-C-R-I-V framework, layout type definitions, mood progression rules, curriculum integration requirements. User prompt includes template data, curriculum, character analysis.
+- **Special:** Has demo-optimized hardcoded plot outlines for Forest Fairy + Handwashing and Knight's Quest + Telling Time combos
+- **Input:** `{template, curriculum, characterAnalysis, childName, drawingName, drawingImageBase64}`
+- **Output:** `{title, globalStyle, colorPalette, characters, pages[], lullabySummary}`
+- **Also exports:** `generateIllustrationForPage(page)` (Imagen) and `generateIllustrationsSequentially(plan, callbacks)` (batched, max 3 parallel)
 
-### Demo — Bedtime Mode (2 minutes)
-- Show library screen: "This is Emma's bookshelf. She's been using Lullabs for a few weeks."
-- Tap "+ New Story": "Tonight, Emma's parent uploads today's work."
-- Story Creator: show selecting Knight's Quest template, Grade 1 Math Telling Time, uploading Emma's butterfly drawing
-- Hit "Create" → loading screen (4 seconds)
-- Open the generated storybook: flip through 3-4 pages, POINT OUT the butterfly character ("See — Emma's own drawing became Sparkle the butterfly, the knight's companion")
-- Show a page where the knight encounters a clock riddle: "The story naturally weaves in today's math lesson"
-- Flip to last page → play lullaby: "And at the end, a personalized lullaby that references the story and gradually fades as Emma falls asleep"
-- Play 15-20 seconds of lullaby with lyrics scrolling
+### `storyGenerator.js` — Alternative Story Generator
+- **Model:** gemini-2.5-flash + imagen-4.0-generate-001
+- **Prompt:** System rules for bedtime story (layout types, text length, mood progression, curriculum integration). Illustration style prefix: "Children's book illustration in warm watercolor style..."
+- **Input:** `{template, curriculum, character, childName, drawingName}`
+- **Output:** `{title, pages[], lullabySummary}`
 
-### Demo — Practice Mode (1.5 minutes)
-- Switch to Practice tab: "But Lullabs isn't just for bedtime"
-- Show Practice library with genre categories
-- Open "The Clock Tower Adventure": flip through a couple pages showing the story
-- Hit an interactive page: "Now the AI asks Emma directly — can you tell me what time the clock shows?"
-- Show the voice interaction working (or simulate it)
-- Skip to celebration: "4 out of 5! Ready to dance?"
-- Play dance song: "Every lesson ends with a reward — because learning should be fun"
-- Show 10 seconds of dance prompts
+### `storyPipeline.js` — Full Pipeline Orchestrator
+- Chains: drawing analysis → story generation → first illustration → returns early (50% progress)
+- Returns callbacks: `generateRemainingIllustrations()` and `generateLullaby()` for background execution
+- Uses A2A agent discovery/delegation logging
 
-### Closing: The Vision (60 seconds)
-- "We're not just building an app. We're fighting the enrichment gap with AI."
-- Show parent dashboard mockup: "Parents can track progress across subjects"
-- Mention Google tools: "Built on Gemini for story generation, Gemini Live API for interactive Q&A, Lyria for music, and ADK for multi-agent orchestration"
-- Final stat: "By making reinforcement learning fun and accessible, Lullabs gives every child — regardless of zip code — the same advantage as private tutoring. Because the forgetting curve doesn't care about your income."
+### `lullabyPipeline.js` — Lullaby Generation
+- **Step 1:** Lyria generates 2-min acoustic lullaby (80 BPM, 3/4 time, waltz, pentatonic scale)
+- **Step 2:** Gemini transcribes lyrics from audio with timestamps
+- **Fallback:** Hardcoded fallback lyrics if Gemini transcription fails
+- **Storage:** Audio blob stored in `audioStore.js` (in-memory with Object URL)
+- **Output:** `{id, title, audioUrl, audioBase64, audioMimeType, durationSeconds, lyrics[], fadeStartTime, log[]}`
+
+### `lullabyGenerator.js` — Standalone Lullaby Generator
+- Similar to lullabyPipeline but standalone with direct fetch calls
+- Lyria prompt: "soft acoustic lullaby with gentle piano and music box, 60-70 BPM"
+- Gemini prompt: transcribe synchronized lyrics from audio
+
+### `drawingAnalyzer.js` — Drawing Analysis
+- **Model:** gemini-2.5-flash
+- **Prompt:** Analyze child's drawing → depiction, colors, features, character name, personality, story role
+- **Input:** File object, base64 string, or data URL
+- **Output:** `{depiction, colors[], features[], suggestedName, personality, storyRole}`
+
+### `homeworkAnalyzer.js` — Homework Analysis
+- **Model:** gemini-2.5-flash
+- **Prompt:** Analyze homework image → subject, topic, key concepts, summary
+- **Input:** base64 string + mimeType
+- **Output:** `{subject, topic, keyConcepts[], summary}`
+
+### `practiceGenerator.js` — Practice Lesson Generator
+- **Model:** gemini-2.5-flash
+- **Prompt:** Create 10-page interactive lesson with alternating story/challenge pages, progressive difficulty
+- **Input:** `{curriculum, childName, characterName}`
+- **Output:** `{title, pages[]}` with multipleChoice and voice interaction types
+
+### `danceGenerator.js` — Dance Song + Movements
+- **Audio:** lyria-3-clip-preview generates 90s upbeat children's dance song (120 BPM)
+- **Movements:** gemini-2.5-flash generates synchronized movement prompts every 5 seconds with emoji + lyrics from audio
+- **Output:** `{audioUrl, audioBytes}` and `{movements[], lyrics[]}`
+
+### `voiceInteraction.js` — Voice Interaction Utilities
+- `speakText(text, onEnd)` — Browser Speech Synthesis
+- `listenForSpeech({onResult, onError, timeoutMs})` — Browser Speech Recognition (8s default timeout)
+- `evaluateWithGemini({question, correctAnswer, transcribedText, attemptNumber, maxAttempts})` — Gemini evaluates child's spoken answer with generous matching
+- `evaluateLocally({transcribedText, correctAnswer, acceptableAnswers})` — Fuzzy string matching fallback
+- `isSpeechRecognitionAvailable()`, `isSpeechSynthesisAvailable()` — Feature detection
+
+### `livePreviewPipeline.js` — Progressive Demo Pipeline
+- `runLivePreviewDemo1/2()` — Runs full pipeline with 4 callbacks: onProgress, onFirstPageReady, onIllustration, onLullabyReady
+- Allows progressive UI updates as content generates
+
+### `demoTestRunners.js` — Full Pipeline Test Runners
+- `runDemo1/2(onProgress)` — Runs complete pipeline end-to-end, exports results as ZIP (includes director plan JSON, illustration PNGs, analysis results, lullaby audio, pipeline log)
+- Uses JSZip for packaging
+
+### `jsonUtils.js` — Robust JSON Parsing
+- `safeParseJSON(rawText, fallback)` — 6 progressive strategies: direct parse → strip markdown fences → extract JSON object → fix trailing commas → aggressive repair → line-by-line regex extraction
+- Critical for handling Gemini's sometimes-malformed JSON responses
+
+### `audioStore.js` — In-Memory Audio Storage
+- Module-level Blob storage with Object URL management
+- `storeLullabyAudio(blob, meta)`, `getLullabyUrl()`, `getLullabyBlob()`, `getLullabyMeta()`, `hasLullabyAudio()`, `clearLullabyAudio()`
+
+### `lyricsParser.js` — Lyria Lyrics Parser
+- `parseLyriaLyrics(rawText)` — Parses Lyria's raw text output into structured `{lyrics[], sections[], totalDuration, raw}`
+
+### `pipelineLogger.js` — Pipeline Timing Logger
+- `createPipelineLogger()` — Returns `{startStep(name, model), endStep(step, success, error), getLog()}`
+- Tracks timing and success/failure of each pipeline step
+
+### `testConnection.js` — API Health Check
+- `testApiConnection()` — Sends "Say 'Lullabs connection OK'" to Gemini, returns `{success, response, latencyMs, error}`
 
 ---
 
-## What We're Actually Building for the Hackathon
+## Section 8: Styling System
 
-### Fully functional:
-- 1 complete bedtime story (10-12 pages) generated by our engine
-- 1 lullaby (generated by Gemini/Lyria, with lyrics and fade-out)
-- 1 practice lesson (telling time, 8-10 pages with 5 interactions)
-- 1 dance song (with movement prompts)
-- Storybook reader with page-flip animation
-- Lullaby player with lyrics sync and volume fade
-- Practice lesson reader with voice/tap/multiple-choice interactions
-- Dance song player with movement prompts
-- Story creator upload page (functional for demo path)
-- Both libraries with mixed real + static content
+### Two Palettes
 
-### Static/fake (selling the vision):
-- 6-8 fake bedtime story covers in lullaby library
-- 8-12 fake practice book covers in practice library
-- 2-3 past drawings in the drawing gallery
-- Parent dashboard (mockup in pitch deck only)
-- Landing page waitlist (collects emails but doesn't store them)
+**Bedtime (bedtime.css):**
+- Background: `#1F2937` (dark gray-blue)
+- Accent: `#FDE68A` (moon yellow)
+- Bottom nav: `#543A2A` (warm brown)
+- Book cards: transparent background, subtle borders
+- Aesthetic: "A parent reading by lamplight"
 
-### Demo mode:
-- All generated content is pre-cached from our actual engine
-- Loading screen shows for 4 seconds then loads cached results
-- Hidden toggle (triple-tap logo or ?demo=true) enables demo mode
-- In demo mode: story creator skips API calls, loads cached storybook
-- Content was genuinely generated by our pipeline — not hand-crafted
+**Practice (practice.css):**
+- Background: `#FDF5DF` (warm cream) body, `#C4E4F9` (sky blue) header, `#F8E39D` (sunny yellow) content
+- Accent: `#E86B2F` (orange)
+- Bottom nav: `#AADA77` (grass green) with orange pill buttons
+- Book cards: 3px borders, drop shadows, high contrast
+- Genre buttons: colored backgrounds with 3D press effect
+- Aesthetic: "A colorful playground"
+
+### Story Creator (story-creator.css)
+- Full-screen starry background with fixed attachment
+- Creator panel: max-width 600px, dark translucent background (rgba 85%), backdrop blur
+- 3-column template grid with 1:1 aspect ratio cards
+- Brown submit button (#6D5141) with yellow text
+
+### 4 Storybook Page Layout Types
+1. **vignetteCaption** — Centered circular/framed image + caption text below
+2. **fullBleedNoText** — Image fills entire page, no text
+3. **minimalText** — Text-only with italic styling, colored background
+4. **fullBleedOverlay** — Image fills page, text overlay positioned at one of 5 positions (topLeft, topRight, bottomLeft, bottomRight, center) with text color per page
+
+### Key Animations (shared.css)
+- `fadeIn`, `fadeInUp`, `fadeInScale` — entrance animations
+- `slideInRight`, `slideInLeft` — page transitions
+- `pulse`, `gentlePulse`, `float` — ambient effects
+- `bounce`, `bounceIn` — celebration effects
+- `confettiDrop` — confetti falling
+- `shimmer` — loading placeholder
+- `starryTwinkle` — star animations
+- `gradientShift` — background color cycling
+
+### Fonts
+- **Quicksand** (400-700) — Headings, rounded friendly feel
+- **Nunito** (400-700) — Body text, readable
+- **Lora** (400-700) — Story text, serif storybook feel
 
 ---
 
-## File Structure
+## Section 9: Demo Mode
+
+### Pre-Cached Content
+
+**Demo Bedtime Story** (`demo.js`):
+- Title: "The Knight and the Clock Tower"
+- Character: Sparkle (from butterfly drawing)
+- 10 pages with telling time curriculum integrated
+- 2 interactive pages (multipleChoice + voice)
+- Lullaby: "Sparkle's Starlight Song" (audio: `/lullaby/The_Knights_Pillow_Home.mp3`, 120s, fade at 90s, 24 lyric lines)
+
+**Demo Practice Lesson** (`demo.js`):
+- Title: "The Clock Tower Adventure"
+- Character: Professor Tick
+- 10 pages with 5 interactions (voice + multipleChoice)
+- Dance Song: "The Time Dance!" (audio: `/lullaby/Twelve_O_Clock_Mountain.mp3`, 90s, 120 BPM, 13 movements, 16 lyric lines)
+
+**Practice Story** (`practiceStoryData.js`):
+- Title: "Dr. When and the Time Travelers"
+- Character: Dr. When (owl)
+- 9 pages with pre-generated illustrations (`/practice-content/pg1-9_202603280449.jpeg`)
+- Uses GeminiLiveButton for interaction (not VoiceInteraction)
+- Dance Song: 90s, 120 BPM
+
+**Cached Demo Combos** (loaded from public directories):
+- `cachedDemo1.js`: Forest Fairy + Upload Homework → loads from `/cached-demo1/` (director plan + 10 illustrations + lullaby audio + lyrics)
+- `cachedDemo2.js`: Knight's Quest + Pick Topic + Telling Time → loads from `/cached-demo2/`
+
+**Pre-loaded Lullaby Audio Files** (`/public/lullaby/`):
+- `The_Knights_Pillow_Home.mp3`
+- `The_Winter_Moth.mp3`
+- `Twelve_O_Clock_Mountain.mp3`
+
+**Demo Drawings** (`demo.js`):
+- 3 samples: butterfly 🦋, flower 🌸, house 🏠 (emoji placeholders, no actual image files)
+
+### How Demo Mode Is Toggled
+- Default: `true` (set in `useDemoMode.jsx` — hardcoded for hackathon)
+- URL param: `?demo=true`
+- Gesture: Triple-tap logo (3 taps within timeout toggles `isDemoMode`)
+
+### Demo Flow End-to-End
+1. Land on `/` → click "Open App" → `/app`
+2. Library shows 11 fake bedtime books + "New" card
+3. Click "New" → `/app/create`
+4. Select template + topic (or upload homework/drawing)
+5. If combo matches cached demo → loads pre-generated assets
+6. Else if demo mode → simulates 700ms-step progress → loads `demoBedtimeStory`
+7. LoadingOverlay shows galaxy animation → navigates to `/app/read/{id}`
+8. Reader shows story pages → flip through → "The End" → "Play Lullaby"
+9. LullabyPlayer plays audio with lyrics → "Goodnight, Emma"
+10. For practice: PracticeLibrary → select book → practice reader with voice → celebration → dance
+
+### Test Panel (`?test=true`)
+- Visible when URL has `?test=true`
+- Provides buttons for: API connection test, isolated Lyria/Imagen/Lyrics tests, Demo 1 & 2 full pipeline runs (with ZIP download), Live Preview demos, Loading screen preview
+- Shows API key (masked), progress bars, image previews, fullscreen page preview
+- Prevents concurrent operations
+
+---
+
+## Section 10: Deployment
+
+### Dockerfile
+```dockerfile
+# Stage 1: Build
+FROM node:20-alpine
+ARG VITE_GEMINI_API_KEY
+ENV VITE_GEMINI_API_KEY=$VITE_GEMINI_API_KEY
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+# Stage 2: Serve
+FROM nginx:alpine
+COPY --from=0 /app/dist /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+EXPOSE 8080
+CMD ["nginx", "-g", "daemon off;"]
 ```
-lullabs/
+
+### Nginx Configuration
+- Port 8080
+- SPA routing: `try_files $uri $uri/ /index.html`
+- Static asset caching: 1 year expiry for js, css, png, jpg, jpeg, gif, svg, mp3, mp4, webm, ogg, wav
+- Security headers: X-Frame-Options SAMEORIGIN, X-Content-Type-Options nosniff
+
+### Cloud Run Deployment (from DEPLOY.md)
+```bash
+gcloud run deploy lullabs \
+  --source . \
+  --region us-east1 \
+  --allow-unauthenticated \
+  --set-env-vars VITE_GEMINI_API_KEY=your-key-here \
+  --memory 512Mi \
+  --port 8080
+```
+
+### Environment Variables
+| Variable | Purpose | Used By |
+|----------|---------|---------|
+| `VITE_GEMINI_API_KEY` | Google AI API key for all Gemini/Imagen/Lyria calls | apiConfig.js (frontend), server.py (backend) |
+| `GEMINI_API_KEY` | Fallback key name | server.py |
+
+### Python Backend (Practice Mode only)
+- `server.py` — FastAPI with WebSocket relay to Gemini Live API
+- Run with: `uvicorn server:app --host 0.0.0.0 --port 8000`
+- Required for GeminiLiveButton's real-time voice feature
+- **Not containerized** in the Dockerfile (frontend-only Docker build)
+
+---
+
+## Section 11: NYC Open Data Integration
+
+### Data File: `src/data/nycOpenData.json`
+- **Source:** NYC Department of Education, 2023-2024 School Year Assessment Results
+- **Data URL:** `https://data.cityofnewyork.us/Education/2023-2024-School-Year-Assessment-Results/jqux-vfcv`
+- **Last Updated:** 2025
+
+### Metrics Included
+
+**Citywide:**
+- K-2 Math median: 62.5% above median
+- K-2 Reading median: 58.2% above median
+- Grade 3 Math proficient: 57.3%
+- Grade 3 ELA proficient: 52.1%
+
+**4 Districts with full breakdowns:**
+| District | Area | K2 Math | K2 Reading | G3 Math | G3 ELA |
+|----------|------|---------|------------|---------|--------|
+| District 2 | Manhattan (affluent) | 71.8% | 67.3% | 68.5% | 63.2% |
+| District 7 | South Bronx | 42.3% | 38.9% | 35.2% | 29.8% |
+| District 10 | NW Bronx | 55.1% | 51.2% | 48.7% | 43.5% |
+| District 15 | Brooklyn (Park Slope) | 68.2% | 64.5% | 65.1% | 60.8% |
+
+**Equity Gap Analysis:**
+- Math gap: 29.5 points (District 2 vs District 7)
+- Reading gap: 28.4 points
+- Grade 3 ELA gap: 33.4 points
+- Narrative: "Children in District 7 (South Bronx) score 29+ points below District 2 (Manhattan)"
+
+**Tutoring Costs:**
+- NYC average: $40-$150/hour
+- Annual enrichment spending gap: High-income $6,588 vs Low-income $734 (9:1 ratio)
+
+**Sleep Science Citations:**
+- Sleep consolidation boost: 10-20% retention improvement
+- Children benefit more than adults (deeper slow-wave sleep)
+- Citations: Payne 2012, Urbain et al. 2020, Wilhelm et al. 2013
+
+### How It's Used
+- ParentDashboard displays Emma's scores alongside District 2, Citywide, and District 7 averages as bar charts
+- Equity gap callout box highlights the achievement disparity
+- Landing page stat cards reference the 67%, 10-20%, and 9x figures
+- Pitch deck uses all statistics for the "problem" section
+
+---
+
+## Section 12: What's Fully Functional vs Static/Mockup
+
+### Fully Functional (makes real API calls)
+- **Story generation pipeline** — Drawing analysis → Director Agent → Sequential illustration generation → Lullaby pipeline (all via Gemini/Imagen/Lyria)
+- **Homework analysis** — Gemini Vision extracts curriculum from uploaded photos
+- **Drawing analysis** — Gemini Vision creates character descriptions from children's drawings
+- **Illustration generation** — Imagen creates watercolor-style children's book illustrations
+- **Lullaby generation** — Lyria creates 2-minute lullabies, Gemini transcribes lyrics
+- **Dance song generation** — Lyria creates upbeat 90s songs, Gemini generates movement prompts
+- **Practice lesson generation** — Gemini creates interactive 10-page lessons
+- **Voice evaluation** — Gemini evaluates spoken answers with generous matching
+- **API connection test** — Verifiable from test panel
+- **Gemini Live voice** — Real-time WebSocket voice interaction (requires Python backend running)
+- **Test panel** — Full pipeline test runners with ZIP export
+
+### Uses Pre-Cached/Demo Data (functional but skips API calls)
+- **Demo bedtime story** — "The Knight and the Clock Tower" loaded from `demo.js`
+- **Demo practice lesson** — "The Clock Tower Adventure" loaded from `demo.js`
+- **Practice story (Dr. When)** — Pre-generated with static illustrations in `/practice-content/`
+- **Cached Demo 1** — Forest Fairy + Homework combo loads from `/cached-demo1/`
+- **Cached Demo 2** — Knight's Quest + Telling Time combo loads from `/cached-demo2/`
+- **Lullaby audio** — 3 pre-generated MP3 files in `/public/lullaby/`
+
+### Static Placeholders / Decorative
+- **11 bedtime book covers** in LullabyLibrary — clickable but load demo story data (images are real AI-generated covers in `/static/bedtime/`)
+- **8 practice book covers** in PracticeLibrary — only `isPlayable` ones navigate; others are decorative (images in `/static/practice mode/`)
+- **Genre filtering** in PracticeLibrary — buttons exist but filtering behavior is basic (shows all or filters by genre field)
+- **Waitlist signup** on Landing Page — form exists but doesn't store emails
+- **Landing Page social links** — Instagram/LinkedIn links present
+- **Drawing gallery** — 3 demo drawings are emoji placeholders (`🦋`, `🌸`, `🏠`), not actual image files
+- **Bottom nav icons** in LullabyLibrary — home/book/search/settings icons; only settings (→ dashboard) is functional
+
+### Fully Built (not just mockup)
+- **Parent Dashboard** — Live screen at `/app/dashboard` with real NYC Open Data, bar charts, progress tracking (hardcoded values for Emma)
+
+---
+
+## Section 13: File Structure (actual)
+
+```
+lullabs-ai/
+├── .claude/
+│   └── settings.local.json
+├── .dockerignore
+├── .env                              # VITE_GEMINI_API_KEY
+├── .gcloudignore
+├── .gitignore
+├── beedtime-ui.jpg                   # UI reference screenshot
+├── DEPLOY.md                         # Cloud Run deployment instructions
+├── Dockerfile                        # Multi-stage Node→Nginx build
+├── help.txt                          # CLI help reference
+├── index.html                        # HTML entry point (Google Fonts, title)
+├── kidspracticemode.jpg              # UI reference screenshot
+├── loading screen.jpg                # UI reference screenshot
+├── LULLABS_PROJECT_CONTEXT.md        # This file
+├── nginx.conf                        # SPA routing + caching config
+├── package.json                      # React 18 + Vite 5 + JSZip
+├── package-lock.json
+├── requirements.txt                  # FastAPI + google-genai
+├── server.py                         # FastAPI WebSocket relay for Gemini Live
+├── vite.config.js                    # Port 3000, base '/'
+│
 ├── public/
-│   ├── assets/
-│   │   ├── covers/          # Book cover images (real + fake)
-│   │   ├── illustrations/   # Story page illustrations
-│   │   ├── drawings/        # Sample kid drawings
-│   │   ├── audio/           # Lullaby + dance song files
-│   │   └── icons/           # UI icons
-│   └── index.html
-├── src/
-│   ├── pages/
-│   │   ├── LandingPage.jsx
-│   │   ├── AppShell.jsx          # Tab container
-│   │   ├── LullabyLibrary.jsx
-│   │   ├── PracticeLibrary.jsx
-│   │   ├── StoryCreator.jsx
-│   │   ├── StorybookReader.jsx   # Shared between both modes
-│   │   ├── LullabyPlayer.jsx
-│   │   ├── DanceSongPlayer.jsx
-│   │   └── LoadingScreen.jsx
-│   ├── components/
-│   │   ├── TabBar.jsx
-│   │   ├── BookCover.jsx
-│   │   ├── PageFlipper.jsx
-│   │   ├── AudioPlayer.jsx
-│   │   ├── VoiceInteraction.jsx
-│   │   ├── TapInteraction.jsx
-│   │   ├── MultipleChoiceInteraction.jsx
-│   │   ├── MovementPrompt.jsx
-│   │   ├── LyricsScroller.jsx
-│   │   ├── ChildProfile.jsx
-│   │   └── TopBar.jsx
-│   ├── data/
-│   │   ├── demo.js               # All pre-cached demo content
-│   │   ├── storyTemplates.js     # 5-6 classic story structures
-│   │   ├── curriculumTopics.js   # Grade/subject/topic/questions
-│   │   ├── danceMovements.js     # Movement vocabulary + sequencer
-│   │   ├── lullabySpecs.js       # Lullaby generation parameters
-│   │   └── fakeBooks.js          # Static fake library items
-│   ├── engine/
-│   │   ├── storyGenerator.js     # Gemini prompt pipeline for stories
-│   │   ├── lullabyGenerator.js   # Gemini/Lyria prompt for lullabies
-│   │   ├── drawingAnalyzer.js    # Gemini Vision for kid drawings
-│   │   ├── practiceGenerator.js  # Practice lesson generation
-│   │   └── danceGenerator.js     # Dance song generation
-│   ├── styles/
-│   │   ├── bedtime.css           # Dark/warm palette variables
-│   │   ├── practice.css          # Bright/playful palette variables
-│   │   └── shared.css            # Shared components, animations
-│   ├── hooks/
-│   │   ├── useAudioPlayer.js
-│   │   ├── usePageFlip.js
-│   │   └── useDemoMode.js
-│   ├── App.jsx
-│   └── main.jsx
-├── package.json
-└── vite.config.js
+│   ├── pcm-processor.js             # AudioWorklet for mic capture (16kHz PCM)
+│   ├── creat-page-ui/               # Story creator UI assets
+│   │   ├── Cover_for_dragon_*.jpeg
+│   │   ├── Cover_for_forest_*.jpeg
+│   │   ├── Cover_for_Knights_*.jpeg
+│   │   ├── Cover_for_pirate_*.jpeg
+│   │   ├── Cover_for_space_*.jpeg
+│   │   ├── Cover_for_underwater_*.jpeg
+│   │   ├── loading_*.png             # Loading overlay background
+│   │   └── Show_starry_background_*.jpeg
+│   ├── demo1 content/
+│   │   └── activity.jpg              # Demo homework image
+│   ├── demo2 content/
+│   │   └── drawing.png               # Demo drawing image
+│   ├── lullaby/
+│   │   ├── The_Knights_Pillow_Home.mp3
+│   │   ├── The_Winter_Moth.mp3
+│   │   └── Twelve_O_Clock_Mountain.mp3
+│   ├── practice-content/
+│   │   ├── pg1_*.jpeg through pg9_*.jpeg  # Dr. When illustrations
+│   ├── static/
+│   │   ├── bedtime/                  # 11 AI-generated book cover images
+│   │   │   ├── Book_cover_Drift_*.jpeg
+│   │   │   ├── Book_cover_Dreamland_*.jpeg
+│   │   │   ├── Book_cover_Goodnight_*.jpeg
+│   │   │   ├── Book_cover_Lullaby_*.jpeg
+│   │   │   ├── Book_cover_Magic_*.jpeg
+│   │   │   ├── Book_cover_Night-Night_*.jpeg
+│   │   │   ├── Book_cover_Once_*.jpeg
+│   │   │   ├── Book_cover_Sweet_*.jpeg
+│   │   │   ├── Book_cover_The_*.jpeg
+│   │   │   ├── Book_cover_Whispering_*.jpeg
+│   │   │   └── Starry_Night_Stories_*.jpeg
+│   │   └── practice mode/            # 8 AI-generated practice covers
+│   │       ├── Book_cover_fill_*.jpeg
+│   │       ├── can_you_show_*.jpg
+│   │       ├── Captain_Clean's_Germ_*.jpeg
+│   │       ├── Dr._When_Time_*.jpeg
+│   │       ├── Kids_book_cover_*(1).jpeg
+│   │       ├── Kids_book_cover_*(2).jpeg
+│   │       ├── Kids_book_cover_*.jpeg (x2)
+│   │       ├── Owl_fox_scenery_*.jpeg
+│   │       └── Professor_Penny's_Money_*.jpeg
+│   └── test runs/                    # Saved pipeline test outputs (ZIPs)
+│       ├── demo1-*.zip (x3)
+│       └── demo2-*.zip (x2)
+│
+└── src/
+    ├── App.jsx                       # Router: all routes + DemoProvider + StoryGenerationProvider
+    ├── main.jsx                      # Entry point: React 18 createRoot
+    │
+    ├── agents/
+    │   ├── audio-agent.json          # A2A card: Lyria lullaby generation
+    │   ├── director-agent.json       # A2A card: Story pipeline orchestration
+    │   ├── illustration-agent.json   # A2A card: Imagen illustration generation
+    │   ├── registry.js               # Local A2A agent discovery + delegation
+    │   ├── vision-agent.json         # A2A card: Drawing/homework analysis
+    │   └── voice-agent.json          # A2A card: Practice mode voice Q&A
+    │
+    ├── components/
+    │   ├── BookCover.jsx             # Book card (bedtime/practice variants)
+    │   ├── ChildProfile.jsx          # Avatar + name + context label
+    │   ├── Confetti.jsx              # Animated celebration confetti (50 pieces)
+    │   ├── GeminiLiveButton.jsx      # Hold-to-talk WebSocket voice (Practice Mode)
+    │   ├── LoadingOverlay.jsx        # Galaxy/star/moon loading animation
+    │   ├── LyricsScroller.jsx        # Time-synced lyrics display
+    │   ├── MovementPrompt.jsx        # Dance movement emoji + text
+    │   ├── MultipleChoiceInteraction.jsx  # 3-option quiz with feedback
+    │   ├── PagePreview.jsx           # Thumbnail + fullscreen page preview
+    │   ├── TabBar.jsx                # Bedtime/Practice mode toggle
+    │   ├── TestPanel.jsx             # Dev test panel (?test=true)
+    │   ├── TopBar.jsx                # Auto-hiding back/title/page bar
+    │   └── VoiceInteraction.jsx      # Speech Recognition Q&A + HelpAgent chat
+    │
+    ├── data/
+    │   ├── cachedDemo1.js            # Pre-cached Forest Fairy + Homework demo
+    │   ├── cachedDemo2.js            # Pre-cached Knight's Quest + Telling Time demo
+    │   ├── curriculumTopics.js       # Grade/subject/topic/questions data
+    │   ├── danceMovements.js         # 13 movement types + sequencer function
+    │   ├── demo.js                   # DEMO_CHILD, demoBedtimeStory, demoPracticeLesson, demoDrawings
+    │   ├── fakeBooks.js              # 11 bedtime + 8 practice fake library books + 6 genres
+    │   ├── lullabySpecs.js           # Lullaby generation parameters + lyrics prompt
+    │   ├── nycOpenData.json          # NYC DOE district assessment data + equity stats
+    │   ├── practiceStoryData.js      # "Dr. When and the Time Travelers" (9 pages + dance)
+    │   └── storyTemplates.js         # 6 story templates with narrative structure
+    │
+    ├── engine/
+    │   ├── apiConfig.js              # API key, model constants, geminiCall, imagenCall, lyriaCall
+    │   ├── audioStore.js             # In-memory lullaby audio blob storage
+    │   ├── danceGenerator.js         # Lyria dance song + Gemini movement generation
+    │   ├── demoTestRunners.js        # Demo 1 & 2 full pipeline runners with ZIP export
+    │   ├── drawingAnalyzer.js        # Gemini Vision drawing → character description
+    │   ├── homeworkAnalyzer.js       # Gemini Vision homework → curriculum extraction
+    │   ├── jsonUtils.js              # safeParseJSON with 6 fallback strategies
+    │   ├── livePreviewPipeline.js    # Progressive pipeline with streaming callbacks
+    │   ├── lullabyGenerator.js       # Standalone Lyria lullaby + Gemini lyrics
+    │   ├── lullabyPipeline.js        # Full lullaby pipeline with audioStore integration
+    │   ├── lyricsParser.js           # Lyria raw text → structured lyrics
+    │   ├── pipelineLogger.js         # Step timing and success/failure logger
+    │   ├── practiceGenerator.js      # Gemini practice lesson generation
+    │   ├── storyDirector.js          # Director Agent with P-C-R-I-V framework
+    │   ├── storyGenerator.js         # Alternative story + illustration generator
+    │   ├── storyPipeline.js          # Full pipeline orchestrator
+    │   ├── testConnection.js         # API health check
+    │   └── voiceInteraction.js       # Speech Recognition/Synthesis + Gemini evaluation
+    │
+    ├── hooks/
+    │   ├── useAudioPlayer.js         # HTML5 Audio with fade, seeking, lifecycle
+    │   ├── useDemoMode.jsx           # DemoProvider context + triple-tap toggle
+    │   ├── usePageFlip.js            # Page navigation with swipe/keyboard/animation
+    │   └── useStoryGeneration.jsx    # StoryGenerationProvider context + full pipeline state
+    │
+    ├── pages/
+    │   ├── AppShell.jsx              # Tab container: LullabyLibrary / PracticeLibrary
+    │   ├── DanceSongPlayer.jsx       # Dance reward with movements + audio + confetti
+    │   ├── LandingPage.jsx           # Marketing page: hero + features + stats + waitlist
+    │   ├── LullabyLibrary.jsx        # Bedtime book grid + bottom nav
+    │   ├── LullabyPlayer.jsx         # Lullaby audio + lyrics + stars + goodnight
+    │   ├── ParentDashboard.jsx       # Progress stats + NYC data benchmarks
+    │   ├── PracticeLibrary.jsx       # Practice book grid + genre filter
+    │   ├── StorybookReader.jsx       # Shared reader: bedtime layouts + practice interactions
+    │   └── StoryCreator.jsx          # Template + topic + upload → generation
+    │
+    └── styles/
+        ├── bedtime.css               # Dark/warm palette for bedtime mode
+        ├── practice.css              # Bright/playful palette for practice mode
+        ├── shared.css                # Global reset, animations, shared components
+        └── story-creator.css         # Starry background, creator panel, template grid
 ```
 
 ---
 
-## Key Technical Decisions
+## Appendix: Known Issues and Notes
 
-1. **Single StorybookReader component** serves both modes. Practice mode sets `hasInteraction: true` on certain pages, which renders interaction overlays. Bedtime mode has all `hasInteraction: false`.
-
-2. **Volume fade** is handled in the audio player, not in the generated audio file. Web Audio API gain node or setInterval reducing volume over last 30-45 seconds.
-
-3. **Lyrics sync** uses approximate timing: total duration / number of lines = time per line. Good enough for hackathon; production would use forced alignment.
-
-4. **Page-flip animation** is CSS-only: `transform: rotateY()` with `perspective` on the container. No WebGL.
-
-5. **Demo mode** uses a React context provider that returns cached data instead of making API calls. Toggle via URL param or hidden gesture.
-
-6. **Two color palettes** are implemented as CSS custom property sets. Switching tabs changes a data attribute on the app container, which triggers a different set of variables.
-
-7. **Voice interaction** (Practice Mode only) uses Gemini Live API with WebSocket connection. VAD silence timeout set to 2500ms for children's slower responses. Fallback after 8 seconds of silence: "Take your time! The answer is [hint]."
-
----
-
-## Pitch Deck Statistics to Include
-
-- Students forget 67% of new information within 24 hours without review (Ebbinghaus forgetting curve, replicated Murre & Dros 2015)
-- Reviewing before sleep improves retention 10-20% vs daytime review (Payne 2012)
-- Children's sleep produces stronger memory consolidation than adults due to deeper slow-wave sleep (Urbain et al. 2020, Wilhelm et al. 2013)
-- 23.6 percentage-point ELA proficiency gap between Manhattan (58.7%) and Bronx (35.1%) in 2024 NYC assessments
-- Private tutoring costs $40-150/hour in NYC
-- 84% of low-income families wanting after-school programs cannot access them (America After 3PM 2025)
-- High-income families spend 9x more on enrichment than low-income families ($6,588 vs $734 per child/year)
-- Interactive AI characters produce significantly better learning outcomes than passive content (Georgetown/Calvert 2020)
-- Google's LearnLM produces 11 percentage points higher retention than standard digital readers
+1. **No TODO comments** found anywhere in the codebase — all features are implemented to their intended scope.
+2. **GeminiLiveButton** connects to `ws://localhost:8000/ws/practice` — requires the Python `server.py` to be running separately. Not containerized in the Docker build.
+3. **Cached demo directories** (`/cached-demo1/`, `/cached-demo2/`) are referenced in code but no actual files exist in the `public/` directory at this time — these would need to be generated from test runs.
+4. **Demo drawings** are emoji placeholders, not actual image files.
+5. **The `.env` file contains an API key** committed to the repository.
+6. **PracticeLibrary genre filtering** works but is basic — filters `fakePracticeBooks` by genre field.
+7. **`storyGenerator.js` vs `storyDirector.js`** — Two parallel story generation approaches exist. `storyDirector.js` (Director Agent with P-C-R-I-V framework) is the primary one used by `storyPipeline.js` and the test runners. `storyGenerator.js` is an alternative/earlier version.
+8. **Forward-only navigation** in StorybookReader — back/prev page is not supported in the page flip handler (intentional for story flow).
+9. **Volume fade** is implemented via `setInterval` in `useAudioPlayer.js`, not Web Audio API gain nodes.
+10. **ParentDashboard** uses hardcoded values for Emma's scores (Math 72%, Reading 65%) — not connected to any actual tracking.
